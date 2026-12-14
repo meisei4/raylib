@@ -4265,6 +4265,20 @@ RenderTexture2D LoadRenderTexture(int width, int height)
 
     if (target.id > 0)
     {
+#if defined(PLATFORM_DREAMCAST)
+        target.texture.id = rlLoadTexture(NULL, width, height, PIXELFORMAT_UNCOMPRESSED_R5G6B5, 1);
+        target.texture.width = width;
+        target.texture.height = height;
+        target.texture.format = PIXELFORMAT_UNCOMPRESSED_R5G6B5;
+        target.texture.mipmaps = 1;
+
+        rlFramebufferAttach(target.id, target.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
+        if (!rlFramebufferComplete(target.id))
+        {
+            UnloadRenderTexture(target);
+            return (RenderTexture2D){ 0 };
+        }
+#else
         rlEnableFramebuffer(target.id);
 
         // Create color texture (default to RGBA)
@@ -4289,6 +4303,7 @@ RenderTexture2D LoadRenderTexture(int width, int height)
         if (rlFramebufferComplete(target.id)) TRACELOG(LOG_INFO, "FBO: [ID %i] Framebuffer object created successfully", target.id);
 
         rlDisableFramebuffer();
+#endif
     }
     else TRACELOG(LOG_WARNING, "FBO: Framebuffer object can not be created");
 

@@ -878,6 +878,10 @@ RLAPI void rlLoadDrawQuad(void);     // Load and draw a quad
             #endif
 
             #include <GL/gl.h>              // OpenGL 1.1 library
+            #if defined(PLATFORM_DREAMCAST)
+                #include <GL/glext.h>
+                #include <GL/glkos.h>
+            #endif
         #endif
     #endif
 #endif
@@ -1884,6 +1888,8 @@ void rlEnableFramebuffer(unsigned int id)
 {
 #if (defined(GRAPHICS_API_OPENGL_33) || defined(GRAPHICS_API_OPENGL_ES2) || defined(GRAPHICS_API_OPENGL_SOFTWARE))
     glBindFramebuffer(GL_FRAMEBUFFER, id);
+#elif defined(PLATFORM_DREAMCAST)
+    glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, id);
 #endif
 }
 
@@ -1893,6 +1899,8 @@ unsigned int rlGetActiveFramebuffer(void)
     GLint fboId = 0;
 #if (defined(GRAPHICS_API_OPENGL_33) || defined(GRAPHICS_API_OPENGL_ES3) || defined(GRAPHICS_API_OPENGL_SOFTWARE))
     glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &fboId);
+#elif defined(PLATFORM_DREAMCAST)
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING_EXT, &fboId);
 #endif
     return fboId;
 }
@@ -1902,6 +1910,8 @@ void rlDisableFramebuffer(void)
 {
 #if (defined(GRAPHICS_API_OPENGL_33) || defined(GRAPHICS_API_OPENGL_ES2) || defined(GRAPHICS_API_OPENGL_SOFTWARE))
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#elif defined(PLATFORM_DREAMCAST)
+    glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, 0);
 #endif
 }
 
@@ -3710,7 +3720,11 @@ void rlGetGlTextureFormats(int format, unsigned int *glInternalFormat, unsigned 
         // NOTE: on OpenGL ES 2.0 (WebGL), internalFormat must match format and options allowed are: GL_LUMINANCE, GL_RGB, GL_RGBA
         case RL_PIXELFORMAT_UNCOMPRESSED_GRAYSCALE: *glInternalFormat = GL_LUMINANCE; *glFormat = GL_LUMINANCE; *glType = GL_UNSIGNED_BYTE; break;
         case RL_PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA: *glInternalFormat = GL_LUMINANCE_ALPHA; *glFormat = GL_LUMINANCE_ALPHA; *glType = GL_UNSIGNED_BYTE; break;
+#if defined(PLATFORM_DREAMCAST)
+        case RL_PIXELFORMAT_UNCOMPRESSED_R5G6B5: *glInternalFormat = GL_RGB565_KOS; *glFormat = GL_RGB; *glType = GL_UNSIGNED_SHORT_5_6_5; break;
+#else
         case RL_PIXELFORMAT_UNCOMPRESSED_R5G6B5: *glInternalFormat = GL_RGB; *glFormat = GL_RGB; *glType = GL_UNSIGNED_SHORT_5_6_5; break;
+#endif
         case RL_PIXELFORMAT_UNCOMPRESSED_R8G8B8: *glInternalFormat = GL_RGB; *glFormat = GL_RGB; *glType = GL_UNSIGNED_BYTE; break;
         case RL_PIXELFORMAT_UNCOMPRESSED_R5G5B5A1: *glInternalFormat = GL_RGBA; *glFormat = GL_RGBA; *glType = GL_UNSIGNED_SHORT_5_5_5_1; break;
         case RL_PIXELFORMAT_UNCOMPRESSED_R4G4B4A4: *glInternalFormat = GL_RGBA; *glFormat = GL_RGBA; *glType = GL_UNSIGNED_SHORT_4_4_4_4; break;
@@ -3946,6 +3960,9 @@ unsigned int rlLoadFramebuffer(void)
 #if (defined(GRAPHICS_API_OPENGL_33) || defined(GRAPHICS_API_OPENGL_ES2) || defined(GRAPHICS_API_OPENGL_SOFTWARE))
     glGenFramebuffers(1, &fboId);         // Create the framebuffer object
     glBindFramebuffer(GL_FRAMEBUFFER, 0); // Unbind any framebuffer
+#elif defined(PLATFORM_DREAMCAST)
+    glGenFramebuffersEXT(1, &fboId);
+    glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, 0);
 #endif
 
     return fboId;
@@ -3987,6 +4004,19 @@ void rlFramebufferAttach(unsigned int id, unsigned int texId, int attachType, in
     }
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+#elif defined(PLATFORM_DREAMCAST)
+    glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, id);
+
+    switch (attachType)
+    {
+        case RL_ATTACHMENT_COLOR_CHANNEL0:
+        {
+            if (texType == RL_ATTACHMENT_TEXTURE2D) glFramebufferTexture2DEXT(GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT, GL_TEXTURE_2D, texId, mipLevel);
+        } break;
+        default: break;
+    }
+
+    glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, 0);
 #endif
 }
 
@@ -4017,6 +4047,10 @@ bool rlFramebufferComplete(unsigned int id)
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
     result = (status == GL_FRAMEBUFFER_COMPLETE);
+#elif defined(PLATFORM_DREAMCAST)
+    glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, id);
+    result = (glCheckFramebufferStatusEXT(GL_FRAMEBUFFER_EXT) == GL_FRAMEBUFFER_COMPLETE_EXT);
+    glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, 0);
 #endif
 
     return result;
@@ -4048,6 +4082,8 @@ void rlUnloadFramebuffer(unsigned int id)
     glDeleteFramebuffers(1, &id);
 
     TRACELOG(RL_LOG_INFO, "FBO: [ID %i] Unloaded framebuffer from VRAM (GPU)", id);
+#elif defined(PLATFORM_DREAMCAST)
+    glDeleteFramebuffersEXT(1, &id);
 #endif
 }
 
